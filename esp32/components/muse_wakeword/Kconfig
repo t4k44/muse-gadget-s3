@@ -29,7 +29,7 @@ menu "Muse wake word"
         depends on MUSE_ENABLED || !MUSE_GADGET_BLE_AUDIO
         # Screenless Link voice boards: only those whose status light shows
         # that it's listening (an LED ring or the reSpeaker Lite's LED).
-        depends on MUSE_ENABLED || HOMEHUB_LED_BACKEND_VOICE_RING || HOMEHUB_LED_BACKEND_RESPEAKER_LITE || HOMEHUB_LED_BACKEND_XVF3800 || HOMEHUB_LED_BACKEND_SATELLITE1
+        depends on MUSE_ENABLED || HOMEHUB_LED_BACKEND_VOICE_RING || HOMEHUB_LED_BACKEND_RESPEAKER_LITE || HOMEHUB_LED_BACKEND_XVF3800 || HOMEHUB_LED_BACKEND_SATELLITE1 || HOMEHUB_LED_BACKEND_DEVKIT_GPIO27
         default n
         help
             Saying "Hey Muse" starts the same voice note as holding the
