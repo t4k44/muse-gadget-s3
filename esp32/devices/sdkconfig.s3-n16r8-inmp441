@@ -35,9 +35,12 @@ CONFIG_HOMEHUB_LED_BACKEND_DEVKIT_GPIO27=y
 CONFIG_HOMEHUB_LED_STRIP_GPIO=48
 # Green first, as WS2812s usually are; unlike the C5 DevKitC-1's LED.
 CONFIG_HOMEHUB_LED_RGB_ORDER=n
-# BOOT button, active low: pairing confirmation, and push-to-talk once
-# paired (hold, speak, release to send).
-CONFIG_HOMEHUB_BUTTON_GPIO=0
+# External tact switch on GPIO7 (to GND, active low, internal pull-up):
+# pairing confirmation, and push-to-talk once paired (hold, speak,
+# release to send). GPIO7 is next to the INMP441 pins (GPIO4/5/6) and
+# is not a strapping, USB, UART, or octal-PSRAM pin. The onboard BOOT
+# button (GPIO0) is then only the hardware download-mode button.
+CONFIG_HOMEHUB_BUTTON_GPIO=7
 
 # Push-to-talk voice notes from the wired-on INMP441. No speaker, so a
 # spoken reply is dropped; the answer still appears in the Muse app.
