@@ -46,6 +46,9 @@ CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441=y
 CONFIG_HOMEHUB_S3_N16R8_INMP441_BCLK_GPIO=4
 CONFIG_HOMEHUB_S3_N16R8_INMP441_WS_GPIO=5
 CONFIG_HOMEHUB_S3_N16R8_INMP441_SD_GPIO=6
+# Bare piezo disc, red lead here and black lead to GND, for short
+# connection/voice-state reaction sounds. Set -1 to disable.
+CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO=9
 
 # 16 MB quad flash, as listed for the N16R8 module. DIO is the safe mode
 # for a clone board whose flash part is unverified.
@@ -71,3 +74,4 @@ CONFIG_MUSE_WAKEWORD_ENABLE=y
 # CONFIG_ET_OPTIMIZE_SIZE is not set
 # CONFIG_ET_ENABLE_LOGGING is not set
 # CONFIG_ESPNN_DELEGATE_CONSTANTS_TO_PSRAM is not set
+CONFIG_HOMEHUB_WAKE_SPEECH_RMS=900

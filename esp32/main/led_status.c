@@ -15,6 +15,7 @@
  */
 
 #include "led_status.h"
+#include "piezo_reaction.h"
 #include "link_pairing.h"
 #include "muse_bootguard.h"
 #include "muse_local_press.h"
@@ -1694,11 +1695,16 @@ static bool voice_render(void) {
         led_wait(VOICE_FRAME_MS);
         return true;
     }
+    bool error_expired = false;
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     if (voice == LED_VOICE_ERROR && last == LED_VOICE_ERROR && frame >= VOICE_ERROR_FRAMES) {
         voice = s_voice = LED_VOICE_IDLE;
+        error_expired = true;
     }
     xSemaphoreGive(s_mutex);
+    // Keep the piezo transition tracker in step with this internal return
+    // to idle, so a later error is a fresh entry rather than a repeat.
+    if (error_expired) piezo_reaction_set_voice(LED_VOICE_IDLE);
     if (voice != last) frame = 0;
     last = voice;
     if (voice == LED_VOICE_IDLE) return false;
@@ -1891,6 +1897,7 @@ static __attribute__((unused)) bool led_update_prompt_shown(void) {
 }
 
 bool led_status_init(void) {
+    (void)piezo_reaction_init();
 #if !(CONFIG_HOMEHUB_LED_BACKEND_NONE || CONFIG_HOMEHUB_LED_BACKEND_MUSE)
     // A setup press counts once the confirm cue is lit (cue_lit), an update's once its cue shows. Set first: a light
     // or panel that fails to start never lights them, so no press confirms either.
@@ -1932,6 +1939,7 @@ void led_status_set_state(led_state_t state) {
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     s_state = state;
     xSemaphoreGive(s_mutex);
+    piezo_reaction_set_state(state);
 }
 
 void led_status_set_bench(bool on) {
@@ -1956,6 +1964,7 @@ void led_status_set_voice(led_voice_t voice) {
     xSemaphoreTake(s_mutex, portMAX_DELAY);
     s_voice = voice;
     xSemaphoreGive(s_mutex);
+    piezo_reaction_set_voice(voice);
     if (s_task) xTaskNotifyGive(s_task);
 }
 

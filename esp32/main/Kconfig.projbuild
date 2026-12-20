@@ -997,6 +997,21 @@ menu "ESP32 Device SDK"
             45, 46), native USB (19, 20), the flash/PSRAM lines (26-37 on
             an R8 module), UART0 (43, 44) and the status LED.
 
+    config HOMEHUB_S3_N16R8_PIEZO_GPIO
+        int "Piezo reaction-sound GPIO (-1 disables)"
+        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        range -1 48
+        default -1
+        help
+            A bare piezo disc between this GPIO (red lead) and GND
+            (black lead) sounds short reaction patterns for connection
+            and voice-state changes. Set -1 to disable. GPIO9 is the
+            board overlay's choice: GPIO7 is left for a tact-switch
+            push-to-talk button and GPIO8 for the MAX98357A DIN. Keep
+            it off the strapping pins (0, 3, 45, 46), native USB
+            (19, 20), the flash/PSRAM lines (26-37 on an R8 module),
+            UART0 (43, 44) and the status LED.
+
     config HOMEHUB_WAKE_SPEECH_RMS
         int "Wake word: speech level (RMS) on this board's mic"
         depends on MUSE_WAKEWORD_ENABLE && !MUSE_ENABLED
