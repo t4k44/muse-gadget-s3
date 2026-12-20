@@ -1,0 +1,74 @@
+# Copyright (c) Meta Platforms, Inc. and affiliates.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# ESP32-S3-Zero (Waveshare style, ESP32-S3FH4R2): 4 MB quad flash,
+# 2 MB quad PSRAM, WS2812 LED on GPIO21, BOOT button, native USB-C.
+# An INMP441 I2S microphone is wired on BCLK=GPIO4, WS=GPIO5, SD=GPIO6
+# (L/R=GND, VDD=3V3); tact switch GPIO7 and MAX98357A DIN GPIO8 are
+# reserved. No display: light profile plus voice. Single factory app
+# slot (partitions_cyd_4mb.csv), so no OTA; flash over USB.
+# If the board is the N8R8 variant (8 MB flash / octal PSRAM), do not
+# use this overlay as-is: restore octal PSRAM, 8MB flash and the
+# default dual-OTA partition table, keeping LED GPIO21.
+# Load last, after sdkconfig.defaults.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_MUSE_DEVICE_MODEL_ID="muse-gadget-esp32-s3-zero-inmp441"
+CONFIG_MUSE_DEVICE_MODEL_NAME="ESP32-S3-Zero + INMP441"
+CONFIG_MUSE_DEVICE_GUIDE="devices/guides/esp32-s3-zero-inmp441.md"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# Onboard WS2812 on GPIO21 (Waveshare ESP32-S3-Zero). Clone boards
+# may differ; if the LED stays dark, check the silkscreen/schematic.
+CONFIG_HOMEHUB_LED_BACKEND_DEVKIT_GPIO27=y
+CONFIG_HOMEHUB_LED_STRIP_GPIO=21
+# Green first, as WS2812s usually are; unlike the C5 DevKitC-1's LED.
+CONFIG_HOMEHUB_LED_RGB_ORDER=n
+# BOOT button, active low: pairing confirmation, and push-to-talk once
+# paired (hold, speak, release to send).
+CONFIG_HOMEHUB_BUTTON_GPIO=0
+
+# Voice notes from the wired-on INMP441; MAX98357A DIN on GPIO8
+# (shared BCLK/WS) if a speaker amp is wired.
+CONFIG_HOMEHUB_VOICE=y
+CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441=y
+CONFIG_HOMEHUB_S3_N16R8_INMP441_BCLK_GPIO=4
+CONFIG_HOMEHUB_S3_N16R8_INMP441_WS_GPIO=5
+CONFIG_HOMEHUB_S3_N16R8_INMP441_SD_GPIO=6
+CONFIG_HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO=8
+
+# 4 MB quad flash in the FH4R2 package. DIO is the safe mode for a
+# clone board whose flash part is unverified.
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_cyd_4mb.csv"
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="4MB"
+
+# Quad PSRAM (2 MB) holds TLS and audio buffers.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_OCT=n
+CONFIG_SPIRAM_MODE_QUAD=y
+CONFIG_SPIRAM_SPEED_80M=y
+
+# The BLE controller already takes ~70 KB of internal RAM on the S3; keep
+# the NimBLE host's allocations in PSRAM so pairing has room.
+CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
+
+# Hands-free "Hey Muse" wake word, compiled in but off until wake.on
+# over the USB console. ExecuTorch at -O2, logging off, weights in flash.
+CONFIG_MUSE_WAKEWORD_ENABLE=y
+# CONFIG_ET_OPTIMIZE_SIZE is not set
+# CONFIG_ET_ENABLE_LOGGING is not set
+# CONFIG_ESPNN_DELEGATE_CONSTANTS_TO_PSRAM is not set
