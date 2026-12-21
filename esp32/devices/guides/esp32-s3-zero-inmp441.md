@@ -36,14 +36,6 @@ as text only.
 - If it lists `ble.*` commands, it can scan for and talk to nearby
   Bluetooth LE devices: one at a time, and only devices the user means.
 
-## Owner's routines
-
-- "買い物リスト" (shopping list): add the item to the owner's Google
-  Tasks list named "BigA".
-- "やることリスト" (to-do list): add it to the default Google Tasks
-  list, "Inbox".
-- Timer or reminder requests: set the time and notify the owner then.
-
 ## Status light
 
 The single onboard RGB LED.
