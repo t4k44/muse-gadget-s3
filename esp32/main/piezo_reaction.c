@@ -20,6 +20,7 @@
 
 #include "driver/ledc.h"
 #include "esp_log.h"
+#include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
@@ -95,6 +96,14 @@ static SemaphoreHandle_t s_lock;
 static led_state_t s_prev_state = LED_STATE_BOOT;
 static led_voice_t s_prev_voice = LED_VOICE_IDLE;
 static bool s_ready;
+static bool s_connected_once;
+static int64_t s_disconnected_since_us;
+
+// The server cycles the session every hour or two and the gadget
+// reconnects within seconds; beeping on every such reconnect is noise.
+// Only the first connect after boot, and recovery from a disconnect
+// of at least this long, get the pi-po.
+#define RECONNECT_BEEP_MIN_US (5LL * 60 * 1000000)
 
 static void piezo_silence(void) {
     ledc_set_duty(PIEZO_MODE, PIEZO_CHANNEL, 0);
@@ -185,8 +194,19 @@ bool piezo_reaction_init(void) {
 void piezo_reaction_set_state(led_state_t state) {
     if (!s_ready) return;
     bool queue = false;
+    int64_t now_us = esp_timer_get_time();
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    queue = state == LED_STATE_WS_CONNECTED && s_prev_state != LED_STATE_WS_CONNECTED;
+    if (state == LED_STATE_WS_CONNECTED &&
+        s_prev_state != LED_STATE_WS_CONNECTED) {
+        queue = !s_connected_once ||
+                (s_disconnected_since_us != 0 &&
+                 now_us - s_disconnected_since_us >= RECONNECT_BEEP_MIN_US);
+        s_connected_once = true;
+        s_disconnected_since_us = 0;
+    } else if (state != LED_STATE_WS_CONNECTED &&
+               s_prev_state == LED_STATE_WS_CONNECTED) {
+        s_disconnected_since_us = now_us;
+    }
     s_prev_state = state;
     xSemaphoreGive(s_lock);
     if (queue) piezo_queue(PATTERN_BOOT_CONNECT);
