@@ -111,6 +111,9 @@ static atomic_bool s_vol_ram;
 // it. It travels here rather than as a parameter so run_turn() keeps its
 // no-argument signature (the host harness calls run_turn()).
 static bool s_wake_triggered;
+// The turn record() is capturing was started by a tap (a short press):
+// hands-free like a wake-word turn, ending on silence. Set by record().
+static bool s_tap_triggered;
 
 static int load_volume(void) {
     char buf[8];
@@ -183,6 +186,10 @@ static size_t record(bool wake_triggered, size_t *held, bool *released) {
 #if VOICE_WAKE_WORD
     int64_t silent_since = 0;   // when the current quiet stretch started
     bool button = false;        // the talk button went down during a hands-free note
+    bool hands_free = wake_triggered;   // ends on silence, not on release
+    bool heard_speech = wake_triggered; // a tap waits for speech before the silence counts
+    int64_t tap_at = 0;
+    s_tap_triggered = false;
     if (wake_triggered) {
         // The speech that followed the wake, from up to 1 s before it; nothing
         // if listening was turned off since (wifi_turn drops the note).
@@ -201,11 +208,25 @@ static size_t record(bool wake_triggered, size_t *held, bool *released) {
     while (samples < limit) {
         voice_evt_t evt;
         if (!stop_at && xQueueReceive(s_events, &evt, 0) == pdTRUE) {
-            if (evt == EVT_RELEASE) stop_at = esp_timer_get_time() + RELEASE_TAIL_MS * 1000LL;
 #if VOICE_WAKE_WORD
+            if (evt == EVT_RELEASE && button) {
+                stop_at = esp_timer_get_time() + RELEASE_TAIL_MS * 1000LL;
+            } else if (evt == EVT_RELEASE && !hands_free &&
+                       samples < (size_t)VOICE_MIC_RATE * 500 / 1000) {
+                // A tap: keep recording hands-free until silence, as after
+                // the wake word. Holding the button still ends on release.
+                hands_free = true;
+                s_tap_triggered = true;
+                tap_at = esp_timer_get_time();
+                ESP_LOGI(TAG, "tap: hands-free note, ends on silence");
+            } else if (evt == EVT_RELEASE && !hands_free) {
+                stop_at = esp_timer_get_time() + RELEASE_TAIL_MS * 1000LL;
+            }
             // A press during a hands-free note holds it: its release ends it,
             // as on the full UI, not a pause in the speech.
-            else if (wake_triggered) button = true;
+            else if (evt == EVT_PRESS && hands_free) button = true;
+#else
+            if (evt == EVT_RELEASE) stop_at = esp_timer_get_time() + RELEASE_TAIL_MS * 1000LL;
 #endif
         }
         if (stop_at && esp_timer_get_time() >= stop_at) break;
@@ -223,15 +244,22 @@ static size_t record(bool wake_triggered, size_t *held, bool *released) {
         if (!stop_at) *held += got;
         led_status_set_level(peak / 12000.0f);
 #if VOICE_WAKE_WORD
-        if (wake_triggered && !button) {
-            if (wake_word_voiced(chunk, got)) {
-                silent_since = 0;
-            } else if (!silent_since) {
-                silent_since = esp_timer_get_time();
-            } else if (esp_timer_get_time() - silent_since >= CONFIG_MUSE_WAKEWORD_END_SILENCE_MS * 1000LL) {
-                ESP_LOGI(TAG, "wake turn ended on silence");
+        if (!button && wake_word_voiced(chunk, got)) {
+            heard_speech = true;
+            silent_since = 0;
+        } else if (hands_free && !button && !heard_speech) {
+            // A tap with no speech after it: give up, send nothing.
+            if (tap_at && esp_timer_get_time() - tap_at >= 5000000LL) {
+                ESP_LOGI(TAG, "tap turn dropped: no speech");
+                *held = 0;
                 break;
             }
+        } else if (hands_free && !button && !silent_since) {
+            silent_since = esp_timer_get_time();
+        } else if (hands_free && !button &&
+                   esp_timer_get_time() - silent_since >= CONFIG_MUSE_WAKEWORD_END_SILENCE_MS * 1000LL) {
+            ESP_LOGI(TAG, "%s turn ended on silence", wake_triggered ? "wake" : "tap");
+            break;
         }
 #endif
     }
@@ -645,6 +673,11 @@ static bool wifi_turn(void) {
     if (held < VOICE_MIC_RATE * CAPTURE_MIN_MS / 1000) {
         muse_chat_turn_cancel();
         // A capture cut short while the button is still down is no tap.
+        if (s_tap_triggered) {
+            ESP_LOGI(TAG, "tap turn dropped: no speech");
+            led_status_set_voice(LED_VOICE_IDLE);
+            return false;
+        }
         if (!samples || !released) return fail("microphone unavailable");
 #if CONFIG_MUSE_REALTIME_VOICE
         // A tap: a call, beside holding for a note. Never for a wake-word
