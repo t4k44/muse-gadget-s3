@@ -140,6 +140,7 @@
 #define camera_capture_base64 mosaico_camera_capture
 #endif
 #include "setup_boot.h"
+#include "piezo_reaction.h"  // beep.time / beep.alert (stubs off that board)
 #if CONFIG_MUSE_ENABLED
 #include "muse_glue.h"
 #include "muse_input.h"
@@ -4945,6 +4946,45 @@ static cJSON *wg1200_notify_command(cJSON *params) {
 }
 #endif
 
+#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
+    defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
+    CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0
+// The beeper commands (piezo_reaction.h): Muse sounds a coded time or
+// the alert pattern on the reaction-sound driver. Success is queued.
+static cJSON *beep_result(bool queued) {
+    if (!queued) {
+        return command_error("unavailable", "the beeper is off or busy");
+    }
+    cJSON *result = cJSON_CreateObject();
+    cJSON *payload = cJSON_CreateObject();
+    if (!result || !payload) {
+        cJSON_Delete(result);
+        cJSON_Delete(payload);
+        return command_error("out_of_memory", "failed to allocate beep result");
+    }
+    cJSON_AddBoolToObject(payload, "queued", true);
+    cJSON_AddBoolToObject(result, "ok", true);
+    cJSON_AddItemToObject(result, "payload", payload);
+    return result;
+}
+
+static cJSON *beep_time_command(cJSON *params) {
+    cJSON *minutes = params ? cJSON_GetObjectItem(params, "minutes") : NULL;
+    cJSON *seconds = params ? cJSON_GetObjectItem(params, "seconds") : NULL;
+    if (!minutes || !seconds) {
+        return command_error("missing_param", "minutes and seconds are required");
+    }
+    if (!cJSON_IsNumber(minutes) || minutes->valuedouble != minutes->valueint ||
+        minutes->valueint < 0 || minutes->valueint > 99 ||
+        !cJSON_IsNumber(seconds) || seconds->valuedouble != seconds->valueint ||
+        seconds->valueint < 0 || seconds->valueint > 59) {
+        return command_error("invalid_params",
+                             "minutes must be an integer 0-99 and seconds 0-59");
+    }
+    return beep_result(piezo_beep_time(minutes->valueint, seconds->valueint));
+}
+#endif
+
 #if CONFIG_MUSE_WAKEWORD_ENABLE
 /* Muse may only turn listening off. Turning it on is the device's own
  * choice (Settings, the quick menu, serial), so no remote command can make
@@ -5148,6 +5188,16 @@ static cJSON *on_ws_command(
 #if CONFIG_MUSE_WAKEWORD_ENABLE
     if (strcmp(command, "wakeword.disable") == 0) {
         return wakeword_disable_command();
+    }
+#endif
+#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
+    defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
+    CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0
+    if (strcmp(command, "beep.time") == 0) {
+        return beep_time_command(params);
+    }
+    if (strcmp(command, "beep.alert") == 0) {
+        return beep_result(piezo_beep_alert());
     }
 #endif
 #if !CONFIG_MUSE_GADGET_BLE_STANDALONE

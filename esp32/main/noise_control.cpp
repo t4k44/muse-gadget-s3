@@ -2069,7 +2069,10 @@ extern "C" const char muse_device_guide_md[];
     return param;
 }
 
-#if CONFIG_MUSE_BOARD_WXM_WG1200
+#if CONFIG_MUSE_BOARD_WXM_WG1200 || \
+    (CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
+     defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
+     CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0)
 static cJSON *int_param(const char *description) {
     cJSON *param = cJSON_CreateObject();
     cJSON_AddStringToObject(param, "type", "integer");
@@ -2546,6 +2549,33 @@ static char *build_register_json(void) {
         add_command(commands, "wg1200.notify",
                     "Show a notification card on the 480x480 screen and optional beep.",
                     notify_required, notify_optional);
+    }
+#endif
+
+#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
+    defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
+    CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0
+    {
+        // The reaction-sound beeper (piezo_reaction.h). The description
+        // teaches the code; the guide says when to use it.
+        cJSON *time_required = cJSON_CreateObject();
+        cJSON_AddItemToObject(time_required, "minutes",
+                              int_param("Minutes, 0-99."));
+        cJSON_AddItemToObject(time_required, "seconds",
+                              int_param("Seconds, 0-59."));
+        add_command(commands, "beep.time",
+                    "Sound a time on the beeper: a low start note, then "
+                    "minutes as mid notes and seconds as high notes, a "
+                    "long note per ten and a short note per one (a zero "
+                    "digit is silent; 0:00 sounds the alert). Use it to "
+                    "tell the person at the gadget a timer's remaining "
+                    "time. Success means queued.",
+                    time_required, nullptr);
+        add_command(commands, "beep.alert",
+                    "Sound the alert pattern on the beeper, twice over. "
+                    "Use it to get the attention of the person at the "
+                    "gadget, e.g. a timer finishing. Success means queued.",
+                    nullptr, nullptr);
     }
 #endif
 

@@ -46,6 +46,15 @@ static const char *TAG = "piezo";
 #define ERROR_NOTE_MS 70
 #define GAP_MS        70
 
+// beep.time's code: a low "bu" start marker, then minutes as "po"
+// (PO_HZ) and seconds as "pi" (PI_HZ), a long note per ten and a
+// short note per one. A zero digit is silence; 0:00 sounds the alert.
+#define TIME_LONG_MS   260
+#define TIME_SHORT_MS  110
+#define TIME_GAP_MS    80
+#define TIME_GROUP_MS  350  // between the minutes and the seconds
+#define TIME_START_MS  250  // after the start marker
+
 typedef enum {
     PATTERN_BOOT_CONNECT,  // pi-po
     PATTERN_REC_START,     // po-po
@@ -91,6 +100,25 @@ static const piezo_score_t SCORES[] = {
     [PATTERN_ERROR] = {SCORE_PI_PI_PI_PI, 4},
 };
 
+// beep.alert: long pi-po twice over, unlike any reaction pattern.
+static const piezo_note_t SCORE_ALERT[] = {
+    {PI_HZ, TIME_LONG_MS}, {PO_HZ, TIME_LONG_MS},
+    {PI_HZ, TIME_LONG_MS}, {PO_HZ, TIME_LONG_MS},
+};
+
+typedef enum {
+    JOB_PATTERN,
+    JOB_TIME,
+    JOB_ALERT,
+} piezo_job_kind_t;
+
+typedef struct {
+    piezo_job_kind_t kind;
+    piezo_pattern_t pattern;  // JOB_PATTERN
+    uint8_t minutes;          // JOB_TIME
+    uint8_t seconds;          // JOB_TIME
+} piezo_job_t;
+
 static QueueHandle_t s_queue;
 static SemaphoreHandle_t s_lock;
 static led_state_t s_prev_state = LED_STATE_BOOT;
@@ -110,44 +138,119 @@ static void piezo_silence(void) {
     ledc_update_duty(PIEZO_MODE, PIEZO_CHANNEL);
 }
 
+static bool piezo_tone(uint16_t freq_hz, uint16_t duration_ms) {
+    if (ledc_set_freq(PIEZO_MODE, PIEZO_TIMER, freq_hz) != ESP_OK) {
+        ESP_LOGW(TAG, "could not set %u Hz", freq_hz);
+        piezo_silence();
+        return false;
+    }
+    ledc_set_duty(PIEZO_MODE, PIEZO_CHANNEL, PIEZO_DUTY_50);
+    ledc_update_duty(PIEZO_MODE, PIEZO_CHANNEL);
+    vTaskDelay(pdMS_TO_TICKS(duration_ms));
+    piezo_silence();
+    return true;
+}
+
+static void piezo_play_notes(const piezo_note_t *notes, int count, int gap_ms) {
+    for (int i = 0; i < count; i++) {
+        if (!piezo_tone(notes[i].freq_hz, notes[i].duration_ms)) return;
+        // Also after the last note, so queued patterns stay separate.
+        vTaskDelay(pdMS_TO_TICKS(gap_ms));
+    }
+}
+
 static void piezo_play(piezo_pattern_t pattern) {
     const piezo_score_t *score = &SCORES[pattern];
-    for (int i = 0; i < score->count; i++) {
-        const piezo_note_t *note = &score->notes[i];
-        if (ledc_set_freq(PIEZO_MODE, PIEZO_TIMER, note->freq_hz) != ESP_OK) {
-            ESP_LOGW(TAG, "could not set %u Hz", note->freq_hz);
-            piezo_silence();
-            return;
-        }
-        ledc_set_duty(PIEZO_MODE, PIEZO_CHANNEL, PIEZO_DUTY_50);
-        ledc_update_duty(PIEZO_MODE, PIEZO_CHANNEL);
-        vTaskDelay(pdMS_TO_TICKS(note->duration_ms));
-        piezo_silence();
-        // Also after the last note, so queued patterns stay separate.
-        vTaskDelay(pdMS_TO_TICKS(GAP_MS));
+    piezo_play_notes(score->notes, score->count, GAP_MS);
+}
+
+static void piezo_play_alert(void) {
+    piezo_play_notes(SCORE_ALERT, 4, TIME_GAP_MS);
+    vTaskDelay(pdMS_TO_TICKS(TIME_GROUP_MS));
+    piezo_play_notes(SCORE_ALERT, 4, TIME_GAP_MS);
+}
+
+// One unit of beep.time: a long note per ten, a short note per one.
+static bool piezo_play_unit(int value, uint16_t freq_hz) {
+    for (int i = 0; i < value / 10; i++) {
+        if (!piezo_tone(freq_hz, TIME_LONG_MS)) return false;
+        vTaskDelay(pdMS_TO_TICKS(TIME_GAP_MS));
     }
+    for (int i = 0; i < value % 10; i++) {
+        if (!piezo_tone(freq_hz, TIME_SHORT_MS)) return false;
+        vTaskDelay(pdMS_TO_TICKS(TIME_GAP_MS));
+    }
+    return true;
+}
+
+static void piezo_play_time(int minutes, int seconds) {
+    if (minutes == 0 && seconds == 0) {
+        piezo_play_alert();
+        return;
+    }
+    if (!piezo_tone(BU_HZ, NOTE_MS)) return;
+    vTaskDelay(pdMS_TO_TICKS(TIME_START_MS));
+    if (minutes > 0 && !piezo_play_unit(minutes, PO_HZ)) return;
+    if (minutes > 0 && seconds > 0) {
+        vTaskDelay(pdMS_TO_TICKS(TIME_GROUP_MS));
+    }
+    if (seconds > 0) piezo_play_unit(seconds, PI_HZ);
 }
 
 static void piezo_task(void *arg) {
     (void)arg;
-    piezo_pattern_t pattern;
-    while (xQueueReceive(s_queue, &pattern, portMAX_DELAY) == pdTRUE) {
-        piezo_play(pattern);
+    piezo_job_t job;
+    while (xQueueReceive(s_queue, &job, portMAX_DELAY) == pdTRUE) {
+        switch (job.kind) {
+            case JOB_TIME:
+                piezo_play_time(job.minutes, job.seconds);
+                break;
+            case JOB_ALERT:
+                piezo_play_alert();
+                break;
+            default:
+                piezo_play(job.pattern);
+                break;
+        }
     }
 }
 
-static void piezo_queue(piezo_pattern_t pattern) {
-    if (!s_ready) return;
-    if (xQueueSend(s_queue, &pattern, 0) != pdTRUE) {
-        ESP_LOGW(TAG, "pattern queue full; dropping %d", (int)pattern);
+static bool piezo_queue_job(const piezo_job_t *job) {
+    if (!s_ready) return false;
+    if (xQueueSend(s_queue, job, 0) != pdTRUE) {
+        ESP_LOGW(TAG, "pattern queue full; dropping kind %d", (int)job->kind);
+        return false;
     }
+    return true;
+}
+
+static void piezo_queue(piezo_pattern_t pattern) {
+    const piezo_job_t job = {.kind = JOB_PATTERN, .pattern = pattern};
+    (void)piezo_queue_job(&job);
+}
+
+bool piezo_beep_time(int minutes, int seconds) {
+    if (minutes < 0 || minutes > 99 || seconds < 0 || seconds > 59) {
+        return false;
+    }
+    const piezo_job_t job = {
+        .kind = JOB_TIME,
+        .minutes = (uint8_t)minutes,
+        .seconds = (uint8_t)seconds,
+    };
+    return piezo_queue_job(&job);
+}
+
+bool piezo_beep_alert(void) {
+    const piezo_job_t job = {.kind = JOB_ALERT};
+    return piezo_queue_job(&job);
 }
 
 bool piezo_reaction_init(void) {
     if (s_ready) return true;
 
     s_lock = xSemaphoreCreateMutex();
-    s_queue = xQueueCreate(6, sizeof(piezo_pattern_t));
+    s_queue = xQueueCreate(6, sizeof(piezo_job_t));
     if (!s_lock || !s_queue) {
         ESP_LOGW(TAG, "could not allocate piezo task state");
         return false;
@@ -257,5 +360,9 @@ void piezo_reaction_set_voice(led_voice_t voice) {
 bool piezo_reaction_init(void) { return true; }
 void piezo_reaction_set_state(led_state_t state) { (void)state; }
 void piezo_reaction_set_voice(led_voice_t voice) { (void)voice; }
+bool piezo_beep_time(int minutes, int seconds) {
+    (void)minutes; (void)seconds; return false;
+}
+bool piezo_beep_alert(void) { return false; }
 
 #endif
