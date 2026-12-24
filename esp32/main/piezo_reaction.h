@@ -28,8 +28,17 @@
 bool piezo_reaction_init(void);
 void piezo_reaction_set_state(led_state_t state);
 void piezo_reaction_set_voice(led_voice_t voice);
+// Muse's beep.time / beep.alert commands: queue a coded time (minutes
+// 0-99, seconds 0-59; see piezo_reaction.c) or the alert pattern.
+// False when the beeper is off or its queue is full.
+bool piezo_beep_time(int minutes, int seconds);
+bool piezo_beep_alert(void);
 #else
 static inline bool piezo_reaction_init(void) { return true; }
 static inline void piezo_reaction_set_state(led_state_t state) { (void)state; }
 static inline void piezo_reaction_set_voice(led_voice_t voice) { (void)voice; }
+static inline bool piezo_beep_time(int minutes, int seconds) {
+    (void)minutes; (void)seconds; return false;
+}
+static inline bool piezo_beep_alert(void) { return false; }
 #endif
