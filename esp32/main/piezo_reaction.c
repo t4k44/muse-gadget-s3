@@ -26,6 +26,13 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
+#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+#include <math.h>
+
+#include "tts_say.h"
+#include "tts_speaker.h"
+#endif
+
 static const char *TAG = "piezo";
 
 // A bare piezo disc between this GPIO (red lead) and GND (black lead). LEDC
@@ -138,7 +145,45 @@ static void piezo_silence(void) {
     ledc_update_duty(PIEZO_MODE, PIEZO_CHANNEL);
 }
 
+#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+// The same notes as 16 kHz sine tones on the MAX98357A, with a short
+// fade at both ends so they do not click. Generated on-device: these
+// beeps need no network, which is what makes them usable as the
+// failure signal when the TTS service is unreachable.
+static bool speaker_tone(uint16_t freq_hz, uint16_t duration_ms) {
+    // Never interleave with TTS speech on the shared I2S bus.
+    for (int waited = 0; tts_say_busy() && waited < 100; waited++) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+    }
+    if (tts_say_busy()) return false;
+    const int total = duration_ms * 16;  // frames at 16 kHz
+    const int fade = 80;                 // 5 ms
+    int16_t buf[160];
+    double phase = 0;
+    const double step = 2 * M_PI * freq_hz / 16000.0;
+    for (int done = 0; done < total;) {
+        int n = total - done < 160 ? total - done : 160;
+        for (int i = 0; i < n; i++) {
+            int at = done + i;
+            double gain = 1.0;
+            if (at < fade) gain = (double)at / fade;
+            if (total - at < fade) gain = (double)(total - at) / fade;
+            buf[i] = (int16_t)(sin(phase) * 2500 * gain);
+            phase += step;
+        }
+        if (voice_board_speaker_write_16k_mono(buf, n) != ESP_OK) {
+            return false;
+        }
+        done += n;
+    }
+    return true;
+}
+#endif
+
 static bool piezo_tone(uint16_t freq_hz, uint16_t duration_ms) {
+#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+    return speaker_tone(freq_hz, duration_ms);
+#else
     if (ledc_set_freq(PIEZO_MODE, PIEZO_TIMER, freq_hz) != ESP_OK) {
         ESP_LOGW(TAG, "could not set %u Hz", freq_hz);
         piezo_silence();
@@ -149,6 +194,7 @@ static bool piezo_tone(uint16_t freq_hz, uint16_t duration_ms) {
     vTaskDelay(pdMS_TO_TICKS(duration_ms));
     piezo_silence();
     return true;
+#endif
 }
 
 static void piezo_play_notes(const piezo_note_t *notes, int count, int gap_ms) {
@@ -246,6 +292,11 @@ bool piezo_beep_alert(void) {
     return piezo_queue_job(&job);
 }
 
+bool piezo_beep_error(void) {
+    const piezo_job_t job = {.kind = JOB_PATTERN, .pattern = PATTERN_ERROR};
+    return piezo_queue_job(&job);
+}
+
 bool piezo_reaction_init(void) {
     if (s_ready) return true;
 
@@ -327,7 +378,14 @@ void piezo_reaction_set_voice(led_voice_t voice) {
     if (voice == prev) return;
     switch (voice) {
         case LED_VOICE_LISTENING:
+#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+            // The speaker is loud next to the mic: a start beep lands
+            // in the recording itself. The LED shows listening instead.
+            queue = false;
             pattern = PATTERN_REC_START;
+#else
+            pattern = PATTERN_REC_START;
+#endif
             break;
         case LED_VOICE_TRANSCRIBING:
             pattern = PATTERN_REC_END;
@@ -364,5 +422,6 @@ bool piezo_beep_time(int minutes, int seconds) {
     (void)minutes; (void)seconds; return false;
 }
 bool piezo_beep_alert(void) { return false; }
+bool piezo_beep_error(void) { return false; }
 
 #endif

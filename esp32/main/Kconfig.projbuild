@@ -1053,6 +1053,18 @@ menu "ESP32 Device SDK"
         depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
         default ""
 
+    config HOMEHUB_S3_N16R8_BEEP_SPEAKER
+        bool "Reaction beeps through the MAX98357A speaker"
+        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        default n
+        help
+            Sound the reaction patterns, beep.time and beep.alert as
+            synthesized tones on the MAX98357A speaker instead of the
+            GPIO piezo/driver. The tones are generated on-device, so
+            they still work when the TTS service is unreachable; a TTS
+            failure then answers with the error pattern. Leave off on
+            boards without the amplifier.
+
     config HOMEHUB_WAKE_SPEECH_RMS
         int "Wake word: speech level (RMS) on this board's mic"
         depends on MUSE_WAKEWORD_ENABLE && !MUSE_ENABLED

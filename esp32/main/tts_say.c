@@ -22,6 +22,7 @@
  * starts once the first chunk lands instead of after the whole reply.
  */
 #include "tts_say.h"
+#include "piezo_reaction.h"
 #include "tts_speaker.h"
 
 #include "cJSON.h"
@@ -97,6 +98,7 @@ static void tts_task(void *arg)
     free(body);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "connect failed: %s", esp_err_to_name(err));
+        piezo_beep_error();
         esp_http_client_cleanup(client);
         goto done;
     }
@@ -104,6 +106,7 @@ static void tts_task(void *arg)
     int status = esp_http_client_get_status_code(client);
     if (status != 200) {
         ESP_LOGW(TAG, "TTS service returned %d", status);
+        piezo_beep_error();
         esp_http_client_close(client);
         esp_http_client_cleanup(client);
         goto done;
