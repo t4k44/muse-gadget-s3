@@ -157,7 +157,7 @@ static void piezo_silence(void) {
 // fade at both ends so they do not click. Generated on-device: these
 // beeps need no network, which is what makes them usable as the
 // failure signal when the TTS service is unreachable.
-static bool speaker_tone(uint16_t freq_hz, uint16_t duration_ms) {
+static bool speaker_tone(uint16_t freq_hz, uint16_t duration_ms, int amplitude) {
     // Never interleave with TTS speech on the shared I2S bus.
     for (int waited = 0; tts_say_busy() && waited < 100; waited++) {
         vTaskDelay(pdMS_TO_TICKS(50));
@@ -175,7 +175,7 @@ static bool speaker_tone(uint16_t freq_hz, uint16_t duration_ms) {
             double gain = 1.0;
             if (at < fade) gain = (double)at / fade;
             if (total - at < fade) gain = (double)(total - at) / fade;
-            buf[i] = (int16_t)(sin(phase) * 2500 * gain);
+            buf[i] = (int16_t)(sin(phase) * amplitude * gain);
             phase += step;
         }
         if (voice_board_speaker_write_16k_mono(buf, n) != ESP_OK) {
@@ -187,9 +187,9 @@ static bool speaker_tone(uint16_t freq_hz, uint16_t duration_ms) {
 }
 #endif
 
-static bool piezo_tone(uint16_t freq_hz, uint16_t duration_ms) {
+static bool piezo_tone(uint16_t freq_hz, uint16_t duration_ms, int amplitude) {
 #if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
-    return speaker_tone(freq_hz, duration_ms);
+    return speaker_tone(freq_hz, duration_ms, amplitude);
 #else
     if (ledc_set_freq(PIEZO_MODE, PIEZO_TIMER, freq_hz) != ESP_OK) {
         ESP_LOGW(TAG, "could not set %u Hz", freq_hz);
@@ -204,9 +204,10 @@ static bool piezo_tone(uint16_t freq_hz, uint16_t duration_ms) {
 #endif
 }
 
-static void piezo_play_notes(const piezo_note_t *notes, int count, int gap_ms) {
+static void piezo_play_notes(const piezo_note_t *notes, int count, int gap_ms,
+                             int amplitude) {
     for (int i = 0; i < count; i++) {
-        if (!piezo_tone(notes[i].freq_hz, notes[i].duration_ms)) return;
+        if (!piezo_tone(notes[i].freq_hz, notes[i].duration_ms, amplitude)) return;
         // Also after the last note, so queued patterns stay separate.
         vTaskDelay(pdMS_TO_TICKS(gap_ms));
     }
@@ -215,28 +216,30 @@ static void piezo_play_notes(const piezo_note_t *notes, int count, int gap_ms) {
 static void piezo_play(piezo_pattern_t pattern) {
 #if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
     if (pattern == PATTERN_REC_START) {
-        piezo_play_notes(SCORE_PI_SHORT, 1, GAP_MS);
+        // The start cue is short and lands in the recording; make it
+        // clearly audible without lengthening it.
+        piezo_play_notes(SCORE_PI_SHORT, 1, GAP_MS, 20000);
         return;
     }
 #endif
     const piezo_score_t *score = &SCORES[pattern];
-    piezo_play_notes(score->notes, score->count, GAP_MS);
+    piezo_play_notes(score->notes, score->count, GAP_MS, 7000);
 }
 
 static void piezo_play_alert(void) {
-    piezo_play_notes(SCORE_ALERT, 4, TIME_GAP_MS);
+    piezo_play_notes(SCORE_ALERT, 4, TIME_GAP_MS, 7000);
     vTaskDelay(pdMS_TO_TICKS(TIME_GROUP_MS));
-    piezo_play_notes(SCORE_ALERT, 4, TIME_GAP_MS);
+    piezo_play_notes(SCORE_ALERT, 4, TIME_GAP_MS, 7000);
 }
 
 // One unit of beep.time: a long note per ten, a short note per one.
 static bool piezo_play_unit(int value, uint16_t freq_hz) {
     for (int i = 0; i < value / 10; i++) {
-        if (!piezo_tone(freq_hz, TIME_LONG_MS)) return false;
+        if (!piezo_tone(freq_hz, TIME_LONG_MS, 7000)) return false;
         vTaskDelay(pdMS_TO_TICKS(TIME_GAP_MS));
     }
     for (int i = 0; i < value % 10; i++) {
-        if (!piezo_tone(freq_hz, TIME_SHORT_MS)) return false;
+        if (!piezo_tone(freq_hz, TIME_SHORT_MS, 7000)) return false;
         vTaskDelay(pdMS_TO_TICKS(TIME_GAP_MS));
     }
     return true;
@@ -247,7 +250,7 @@ static void piezo_play_time(int minutes, int seconds) {
         piezo_play_alert();
         return;
     }
-    if (!piezo_tone(BU_HZ, NOTE_MS)) return;
+    if (!piezo_tone(BU_HZ, NOTE_MS, 7000)) return;
     vTaskDelay(pdMS_TO_TICKS(TIME_START_MS));
     if (minutes > 0 && !piezo_play_unit(minutes, PO_HZ)) return;
     if (minutes > 0 && seconds > 0) {
