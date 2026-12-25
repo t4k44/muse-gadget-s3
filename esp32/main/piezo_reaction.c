@@ -98,6 +98,13 @@ static const piezo_note_t SCORE_PI_PI_PI_PI[] = {
     {PI_HZ, ERROR_NOTE_MS}, {PI_HZ, ERROR_NOTE_MS},
 };
 
+// Speaker mode's recording-start cue: one short pi. It lands in the
+// recording, so keep it brief; the full po-po was loud enough to
+// disturb transcription.
+static const piezo_note_t SCORE_PI_SHORT[] = {
+    {PI_HZ, 60},
+};
+
 static const piezo_score_t SCORES[] = {
     [PATTERN_BOOT_CONNECT] = {SCORE_PI_PO, 2},
     [PATTERN_REC_START] = {SCORE_PO_PO, 2},
@@ -206,6 +213,12 @@ static void piezo_play_notes(const piezo_note_t *notes, int count, int gap_ms) {
 }
 
 static void piezo_play(piezo_pattern_t pattern) {
+#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+    if (pattern == PATTERN_REC_START) {
+        piezo_play_notes(SCORE_PI_SHORT, 1, GAP_MS);
+        return;
+    }
+#endif
     const piezo_score_t *score = &SCORES[pattern];
     piezo_play_notes(score->notes, score->count, GAP_MS);
 }
@@ -378,14 +391,7 @@ void piezo_reaction_set_voice(led_voice_t voice) {
     if (voice == prev) return;
     switch (voice) {
         case LED_VOICE_LISTENING:
-#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
-            // The speaker is loud next to the mic: a start beep lands
-            // in the recording itself. The LED shows listening instead.
-            queue = false;
             pattern = PATTERN_REC_START;
-#else
-            pattern = PATTERN_REC_START;
-#endif
             break;
         case LED_VOICE_TRANSCRIBING:
             pattern = PATTERN_REC_END;
