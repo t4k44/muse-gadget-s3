@@ -2579,6 +2579,21 @@ static char *build_register_json(void) {
     }
 #endif
 
+#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+    {
+        // tts.say: local TTS service playback (tts_say.h).
+        cJSON *say_required = cJSON_CreateObject();
+        cJSON_AddItemToObject(say_required, "text",
+                              string_param("Text to speak aloud at the gadget."));
+        add_command(commands, "tts.say",
+                    "Speak text aloud at the gadget through its speaker, "
+                    "synthesized by the local TTS service configured in "
+                    "the firmware. Use it to tell the person at the "
+                    "gadget something in words. Success means queued.",
+                    say_required, nullptr);
+    }
+#endif
+
 #if CONFIG_MUSE_WAKEWORD_ENABLE
     add_command(commands, "wakeword.disable",
                 "Turn off hands-free \"Hey Muse\" listening at once, ending any "

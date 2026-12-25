@@ -1030,6 +1030,20 @@ menu "ESP32 Device SDK"
             (19, 20), the flash/PSRAM lines (26-37 on an R8 module),
             UART0 (43, 44) and the status LED.
 
+    config HOMEHUB_TTS_URL
+        string "Local TTS service URL (tts.say)"
+        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        default ""
+        help
+            POST {"text": "..."} here and play the 16 kHz mono WAV that
+            comes back, e.g. http://x13g1:50022/tts for a VOICEVOX
+            wrapper on the LAN. Empty disables tts.say.
+
+    config HOMEHUB_TTS_TOKEN
+        string "Local TTS service token (X-TTS-Token header)"
+        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        default ""
+
     config HOMEHUB_WAKE_SPEECH_RMS
         int "Wake word: speech level (RMS) on this board's mic"
         depends on MUSE_WAKEWORD_ENABLE && !MUSE_ENABLED

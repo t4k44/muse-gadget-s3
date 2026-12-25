@@ -107,7 +107,9 @@ esp_err_t voice_board_speaker_write(const int32_t *frames, size_t count)
      * gain is a strap, not a register. */
     if (!s_tx) return ESP_ERR_INVALID_STATE;
     if (count % 3) return ESP_ERR_INVALID_SIZE;
-    int32_t out[32 * 2];
+    /* The channel's data width is 16 bits (in 32-bit slots), so the DMA
+     * buffer holds one int16 per slot, like the mic read path. */
+    int16_t out[32 * 2];
     while (count) {
         size_t n = count / 3;
         if (n > 32) n = 32;
@@ -115,14 +117,16 @@ esp_err_t voice_board_speaker_write(const int32_t *frames, size_t count)
             for (size_t c = 0; c < 2; c++) {
                 int64_t sum = (int64_t)frames[6 * i + c] + frames[6 * i + 2 + c] +
                               frames[6 * i + 4 + c];
-                out[2 * i + c] = (int32_t)(sum / 3 * s_volume / 100);
+                int32_t v = (int32_t)(sum / 3 * s_volume / 100) >> 16;
+                out[2 * i + c] = v > INT16_MAX ? INT16_MAX
+                                 : v < INT16_MIN ? INT16_MIN : (int16_t)v;
             }
         }
         size_t written = 0;
-        esp_err_t err = i2s_channel_write(s_tx, out, n * 2 * sizeof(int32_t),
+        esp_err_t err = i2s_channel_write(s_tx, out, n * 2 * sizeof(int16_t),
                                           &written, pdMS_TO_TICKS(1000));
         if (err != ESP_OK) return err;
-        if (written != n * 2 * sizeof(int32_t)) return ESP_ERR_TIMEOUT;
+        if (written != n * 2 * sizeof(int16_t)) return ESP_ERR_TIMEOUT;
         frames += 6 * n;
         count -= 3 * n;
     }
@@ -135,19 +139,20 @@ esp_err_t voice_board_speaker_write(const int32_t *frames, size_t count)
 esp_err_t voice_board_speaker_write_16k_mono(const int16_t *pcm, size_t frames)
 {
     if (!s_tx) return ESP_ERR_INVALID_STATE;
-    int32_t out[64 * 2];
+    /* One int16 per slot: the channel's data width is 16 bits. */
+    int16_t out[64 * 2];
     while (frames) {
         size_t n = frames > 64 ? 64 : frames;
         for (size_t i = 0; i < n; i++) {
-            int32_t v = (int32_t)pcm[i] * s_volume / 100;
-            out[2 * i] = v << 16;
-            out[2 * i + 1] = v << 16;
+            int16_t v = (int16_t)((int32_t)pcm[i] * s_volume / 100);
+            out[2 * i] = v;
+            out[2 * i + 1] = v;
         }
         size_t written = 0;
-        esp_err_t err = i2s_channel_write(s_tx, out, n * 2 * sizeof(int32_t),
+        esp_err_t err = i2s_channel_write(s_tx, out, n * 2 * sizeof(int16_t),
                                           &written, pdMS_TO_TICKS(1000));
         if (err != ESP_OK) return err;
-        if (written != n * 2 * sizeof(int32_t)) return ESP_ERR_TIMEOUT;
+        if (written != n * 2 * sizeof(int16_t)) return ESP_ERR_TIMEOUT;
         pcm += n;
         frames -= n;
     }

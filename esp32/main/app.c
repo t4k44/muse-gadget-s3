@@ -141,6 +141,9 @@
 #endif
 #include "setup_boot.h"
 #include "piezo_reaction.h"  // beep.time / beep.alert (stubs off that board)
+#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+#include "tts_say.h"  // tts.say: local TTS playback
+#endif
 #if CONFIG_MUSE_ENABLED
 #include "muse_glue.h"
 #include "muse_input.h"
@@ -5205,6 +5208,29 @@ static cJSON *on_ws_command(
     }
     if (strcmp(command, "beep.alert") == 0) {
         return beep_result(piezo_beep_alert());
+    }
+#endif
+#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+    if (strcmp(command, "tts.say") == 0) {
+        cJSON *text = params ? cJSON_GetObjectItem(params, "text") : NULL;
+        if (!cJSON_IsString(text) || !text->valuestring || !text->valuestring[0]) {
+            return command_error("missing_param", "text is required");
+        }
+        if (!tts_say(text->valuestring)) {
+            return command_error("tts_unavailable",
+                                 "TTS is busy or CONFIG_HOMEHUB_TTS_URL is not set");
+        }
+        cJSON *result = cJSON_CreateObject();
+        cJSON *payload = cJSON_CreateObject();
+        if (!result || !payload) {
+            cJSON_Delete(result);
+            cJSON_Delete(payload);
+            return command_error("out_of_memory", "failed to allocate tts result");
+        }
+        cJSON_AddBoolToObject(payload, "queued", true);
+        cJSON_AddBoolToObject(result, "ok", true);
+        cJSON_AddItemToObject(result, "payload", payload);
+        return result;
     }
 #endif
 #if !CONFIG_MUSE_GADGET_BLE_STANDALONE

@@ -234,7 +234,7 @@ if(CONFIG_HOMEHUB_VOICE)
     )
     include("voice_board_select.cmake")
     if(CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441)
-        list(APPEND GADGET_SRCS "piezo_reaction.c")
+        list(APPEND GADGET_SRCS "piezo_reaction.c" "tts_say.c")
     endif()
     if(CONFIG_MUSE_WAKEWORD_ENABLE AND NOT CONFIG_MUSE_ENABLED)
         # "Hey Muse" on the Link voice path: the runner and session helpers
