@@ -170,8 +170,30 @@ void wake_word_note_audio(const int16_t *pcm, size_t frames) {
     if (atomic_load(&s_ready) && pcm) muse_ww_ring_push(&s_preroll, pcm, frames);
 }
 
+// Speech for endpointing, hardened against this board's mic wiring: the
+// aerial-wired INMP441 picks up low-frequency rumble and isolated spikes
+// (peaks over 10000 in silence) that a plain RMS check reads as speech,
+// so hands-free notes ran to the capture cap. A one-pole high-pass
+// (~150 Hz at 16 kHz) drops the rumble, and speech must hold for three
+// chunks (60 ms) before it counts, so a lone spike cannot reset the
+// silence timer. The recorded audio itself is untouched.
+static float s_hp_y;
+static int16_t s_hp_prev;
+static int s_voiced_run;
+
 bool wake_word_voiced(const int16_t *pcm, size_t frames) {
-    return muse_wakeword_energy_voiced(pcm, frames, CONFIG_HOMEHUB_WAKE_SPEECH_RMS);
+    if (!pcm || !frames) return false;
+    int64_t sum_sq = 0;
+    for (size_t i = 0; i < frames; i++) {
+        s_hp_y = 0.94f * (s_hp_y + (float)pcm[i] - (float)s_hp_prev);
+        s_hp_prev = pcm[i];
+        int32_t y = (int32_t)s_hp_y;
+        sum_sq += (int64_t)y * y;
+    }
+    int64_t need = (int64_t)CONFIG_HOMEHUB_WAKE_SPEECH_RMS *
+                   CONFIG_HOMEHUB_WAKE_SPEECH_RMS * (int64_t)frames;
+    s_voiced_run = sum_sq >= need ? s_voiced_run + 1 : 0;
+    return s_voiced_run >= 3;
 }
 
 size_t wake_word_take_preroll(const int16_t **pcm) {
@@ -183,6 +205,9 @@ size_t wake_word_take_preroll(const int16_t **pcm) {
 }
 
 void wake_word_reset(void) {
+    s_hp_y = 0;
+    s_hp_prev = 0;
+    s_voiced_run = 0;
     if (!atomic_load(&s_ready)) return;
     muse_ww_ring_clear(&s_preroll);
     if (s_runner) ww_runner_reset(s_runner);
