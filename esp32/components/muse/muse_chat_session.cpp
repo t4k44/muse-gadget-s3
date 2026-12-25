@@ -5292,6 +5292,30 @@ extern "C" bool muse_chat_turn_caption(size_t played, char *out, size_t cap)
     return muse_chat_caption_at(text, at, out, cap);
 }
 
+extern "C" bool muse_chat_turn_reply_text(char *out, size_t cap)
+{
+    /* The whole reply text so far, messages joined with a space: for a
+     * board that speaks it through its own TTS service. The text can
+     * still grow as further messages arrive. */
+    if (!s_turn.texts || !cap) return false;
+    size_t used = 0;
+    out[0] = '\0';
+    for (int i = 0; i < s_turn.nmsgs; i++) {
+        const msg_t &m = s_turn.msgs[i];
+        if (!m.len || m.emptied || m.foreign) continue;
+        const char *text = s_turn.texts + i * TEXT_MAX;
+        size_t len = CAPTION_LEN(text);
+        if (!len) continue;
+        if (used && used + 1 < cap) out[used++] = ' ';
+        size_t take = len < cap - 1 - used ? len : cap - 1 - used;
+        memcpy(out + used, text, take);
+        used += take;
+        out[used] = '\0';
+        if (used + 1 >= cap) break;
+    }
+    return used > 0;
+}
+
 extern "C" size_t muse_chat_turn_read(int16_t *pcm, size_t frames, int wait_ms)
 {
     return xStreamBufferReceive(s_out, pcm, frames * sizeof(int16_t), pdMS_TO_TICKS(wait_ms)) / sizeof(int16_t);

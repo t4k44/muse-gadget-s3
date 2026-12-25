@@ -24,3 +24,5 @@
 // voice_board_speaker_write_16k_mono() link this in.
 bool tts_say(const char *text);
 bool tts_say_busy(void);
+// Stop the current speech (a button press during a reply).
+void tts_say_stop(void);

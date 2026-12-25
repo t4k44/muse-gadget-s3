@@ -1471,6 +1471,15 @@ bool muse_chat_turn_caption(size_t played, char *out, size_t cap)
     return muse_chat_caption_at(s_turn.text, at < len ? at : len - 1, out, cap);
 }
 
+bool muse_chat_turn_reply_text(char *out, size_t cap)
+{
+    if (s_turn.phase != T_REPLY || !s_turn.replied || !s_turn.text[0] || !cap) {
+        return false;
+    }
+    strlcpy(out, s_turn.text, cap);
+    return true;
+}
+
 float muse_turn_progress(size_t played, int *message)
 {
     (void)played;

@@ -1039,6 +1039,15 @@ menu "ESP32 Device SDK"
             comes back, e.g. http://x13g1:50022/tts for a VOICEVOX
             wrapper on the LAN. Empty disables tts.say.
 
+    config HOMEHUB_TTS_REPLY
+        bool "Speak reply text through the local TTS service"
+        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        default y
+        help
+            After a voice note, speak Muse's reply text aloud through
+            CONFIG_HOMEHUB_TTS_URL instead of leaving it text-only.
+            A button press stops the speech.
+
     config HOMEHUB_TTS_TOKEN
         string "Local TTS service token (X-TTS-Token header)"
         depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
