@@ -26,8 +26,10 @@
 // - Listening is off until someone at the device turns it on: "wake.on" on
 //   the USB console (the web flasher's Device settings sends it). The choice
 //   is the full UI's own setting (NVS "muse"/"ww_on", default off), kept
-//   across restarts. Muse can only turn it off (wakeword.disable), and
-//   forgetting the owner turns it off.
+//   across restarts. Upstream lets Muse only turn it off
+//   (wakeword.disable); this fork also allows wakeword.enable, so one of
+//   two nearby gadgets can be muted while the other is tested.
+//   Forgetting the owner turns it off.
 // - Nothing leaves the device for a wake that no speech follows: the voice
 //   task waits up to CONFIG_MUSE_WAKEWORD_START_TIMEOUT_MS for speech
 //   before it opens a turn, and the note then starts with up to 1 s of
@@ -94,5 +96,8 @@ void wake_word_listening(bool on);
 // Turns listening off at once (wakeword.disable); false if that couldn't be
 // saved, so it would come back on at the next restart.
 bool wake_word_disable(void);
+// Turns listening on (wakeword.enable, this fork); false if that couldn't
+// be saved. Refused (still off) while no detector is ready.
+bool wake_word_enable(void);
 
 bool wake_word_console(const char *line);

@@ -106,7 +106,7 @@
 #endif
 #if CONFIG_HOMEHUB_VOICE && CONFIG_MUSE_WAKEWORD_ENABLE && !CONFIG_MUSE_ENABLED
 #include "muse_wakeword_glue.h"   // the opt-in API (wakeword.disable), from wake_word.c on this path
-#include "wake_word.h"            // wake_word_disable(): an off that couldn't be saved
+#include "wake_word.h"            // wake_word_disable/enable(): a change that couldn't be saved
 #endif
 #if CONFIG_HOMEHUB_SENSECAP_SENSORS
 #include "sensecap_sensors.h"
@@ -4986,19 +4986,23 @@ static cJSON *beep_time_command(cJSON *params) {
 #endif
 
 #if CONFIG_MUSE_WAKEWORD_ENABLE
-/* Muse may only turn listening off. Turning it on is the device's own
- * choice (Settings, the quick menu, serial), so no remote command can make
- * the gadget start sending audio. */
-static cJSON *wakeword_disable_command(void) {
+/* Upstream lets Muse only turn listening off, so no remote command can
+ * make the gadget start sending audio. This fork also allows turning it
+ * back on (wakeword.enable): two gadgets within earshot of each other
+ * need one muted while the other is tested, and the serial console is
+ * not reachable on the aerial-wired unit. */
+static cJSON *wakeword_set_command(bool on) {
 #if CONFIG_HOMEHUB_VOICE && !CONFIG_MUSE_ENABLED
-    // Off at once either way; one that wasn't saved comes back at the next
-    // restart, so it isn't reported as done.
-    if (!wake_word_disable()) {
-        return command_error("not_saved", "listening is off now, but the setting couldn't be saved: it comes back "
-                                          "on at the next restart");
+    // Applied at once either way; one that wasn't saved reverts at the
+    // next restart, so it isn't reported as done.
+    if (!(on ? wake_word_enable() : wake_word_disable())) {
+        return command_error("not_saved", on ? "listening is on now, but the setting couldn't be saved: it goes back "
+                                               "off at the next restart"
+                                             : "listening is off now, but the setting couldn't be saved: it comes back "
+                                               "on at the next restart");
     }
 #else
-    muse_wakeword_set_enabled(false);
+    muse_wakeword_set_enabled(on);
 #endif
     muse_wakeword_status_t st;
     muse_wakeword_status(&st);
@@ -5187,7 +5191,10 @@ static cJSON *on_ws_command(
 #endif
 #if CONFIG_MUSE_WAKEWORD_ENABLE
     if (strcmp(command, "wakeword.disable") == 0) {
-        return wakeword_disable_command();
+        return wakeword_set_command(false);
+    }
+    if (strcmp(command, "wakeword.enable") == 0) {
+        return wakeword_set_command(true);
     }
 #endif
 #if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
