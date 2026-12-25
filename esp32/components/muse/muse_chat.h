@@ -194,6 +194,10 @@ bool muse_chat_reply_waiting(void);
  * page. False until there's reply text to page.
  */
 bool muse_chat_turn_caption(size_t played, char *out, size_t cap);
+/* The reply text received so far this turn, whole (not a caption page),
+ * for boards that speak it themselves. False until a reply has arrived.
+ * The text can still grow (further messages) or shrink (a take-back). */
+bool muse_chat_turn_reply_text(char *out, size_t cap);
 
 /* Approximate progress at the same playback cursor as captions, 0..1.
  * message receives the current message index, or -1 before playback. Values

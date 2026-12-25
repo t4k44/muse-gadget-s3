@@ -37,10 +37,16 @@
 
 static const char *TAG = "tts.say";
 static atomic_bool s_busy;
+static atomic_bool s_stop;
 
 bool tts_say_busy(void)
 {
     return atomic_load(&s_busy);
+}
+
+void tts_say_stop(void)
+{
+    atomic_store(&s_stop, true);
 }
 
 /* Skip a WAV header: scan for the "data" chunk and return how many of
@@ -111,6 +117,7 @@ static void tts_task(void *arg)
     bool have_carry = false;
     size_t played = 0;
     for (;;) {
+        if (atomic_load(&s_stop)) break;
         int n = esp_http_client_read(client, (char *)buf + buffered,
                                      (int)(sizeof(buf) - buffered));
         if (n < 0) {
@@ -170,6 +177,7 @@ bool tts_say(const char *text)
         ESP_LOGW(TAG, "CONFIG_HOMEHUB_TTS_URL is not set");
         return false;
     }
+    atomic_store(&s_stop, false);
     bool expected = false;
     if (!atomic_compare_exchange_strong(&s_busy, &expected, true)) return false;
     char *copy = strdup(text);

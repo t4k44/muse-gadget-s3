@@ -37,6 +37,12 @@
 #include "voice_board.h"
 #include "voice_muse_chat.h"
 #include "voice_player.h"
+#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && CONFIG_HOMEHUB_TTS_REPLY
+#include "tts_say.h"  // speak the reply text through the local TTS service
+#define VOICE_TTS_REPLY 1
+#else
+#define VOICE_TTS_REPLY 0
+#endif
 // "Hey Muse" on this (Link) voice path, through wake_word.c; the full UI
 // has its own glue (components/muse/muse_wakeword_glue.c).
 #define VOICE_WAKE_WORD (CONFIG_MUSE_WAKEWORD_ENABLE && !CONFIG_MUSE_ENABLED)
@@ -283,13 +289,48 @@ static bool reply(void) {
     bool done = false;
     size_t played = 0;
     int64_t t0 = esp_timer_get_time();
+#if VOICE_TTS_REPLY
+    // The reply text, spoken through the local TTS service once it has
+    // settled (further messages can still append). spoken counts the
+    // bytes already handed to TTS; only the new suffix is spoken.
+    static char reply_text[1024];
+    static char spoken_text[1024];
+    size_t spoken = 0;
+    size_t seen_len = 0;
+    int64_t seen_at = 0;
+    reply_text[0] = spoken_text[0] = '\0';
+#endif
     voice_player_begin();
     for (;;) {
         if (pressed_again(0)) {
             muse_chat_turn_cancel();
             voice_player_stop();
+#if VOICE_TTS_REPLY
+            tts_say_stop();
+#endif
             return true;
         }
+#if VOICE_TTS_REPLY
+        if (muse_chat_turn_reply_text(reply_text, sizeof(reply_text))) {
+            size_t len = strlen(reply_text);
+            if (len != seen_len) {
+                seen_len = len;
+                seen_at = esp_timer_get_time();
+            }
+            bool settled = done || esp_timer_get_time() - seen_at > 1500000;
+            if (settled && len > spoken && !tts_say_busy() &&
+                !strncmp(reply_text, spoken_text, spoken)) {
+                const char *suffix = reply_text + spoken;
+                while (*suffix == ' ') suffix++;
+                if (*suffix && tts_say(suffix)) {
+                    ESP_LOGI(TAG, "speaking reply: %.80s", suffix);
+                    strlcpy(spoken_text, reply_text, sizeof(spoken_text));
+                    spoken = len;
+                    led_status_set_voice(LED_VOICE_SPEAKING);
+                }
+            }
+        }
+#endif
         muse_chat_ev_t ev;
         while ((ev = muse_chat_turn_event(text, sizeof(text))) != MUSE_CHAT_EV_NONE) {
             switch (ev) {
@@ -314,7 +355,12 @@ static bool reply(void) {
         // After DONE the reply's audio is all decoded; drain what's left.
         size_t n = muse_chat_turn_read(pcm, REPLY_CHUNK, done ? 0 : 20);
         if (n) {
+#if !VOICE_TTS_REPLY
+            // With TTS replies the reply audio is silence; feeding it to
+            // the player would interleave silent frames with the TTS
+            // speech on the shared I2S bus.
             voice_player_write(pcm, n);
+#endif
             played += n;
         } else if (done) {
             break;
@@ -329,6 +375,33 @@ static bool reply(void) {
         }
         if (voice_player_started()) led_status_set_voice(LED_VOICE_SPEAKING);
     }
+#if VOICE_TTS_REPLY
+    // Let the spoken reply finish before listening again, so the gadget
+    // doesn't wake on its own voice. A press stops it.
+    for (;;) {
+        if (pressed_again(pdMS_TO_TICKS(40))) {
+            tts_say_stop();
+            return true;
+        }
+        if (tts_say_busy()) {
+            led_status_set_voice(LED_VOICE_SPEAKING);
+            continue;
+        }
+        // Anything that arrived while the first part was speaking.
+        if (muse_chat_turn_reply_text(reply_text, sizeof(reply_text)) &&
+            strlen(reply_text) > spoken &&
+            !strncmp(reply_text, spoken_text, spoken)) {
+            const char *suffix = reply_text + spoken;
+            while (*suffix == ' ') suffix++;
+            if (*suffix && tts_say(suffix)) {
+                strlcpy(spoken_text, reply_text, sizeof(spoken_text));
+                spoken = strlen(reply_text);
+                continue;
+            }
+        }
+        break;
+    }
+#endif
     ESP_LOGI(TAG, "reply: %.1fs of speech, %.1fs total", (double)played / VOICE_PLAYER_RATE,
              (esp_timer_get_time() - t0) / 1e6);
     if (incomplete[0]) return fail(incomplete);
