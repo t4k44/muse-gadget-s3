@@ -52,6 +52,9 @@ CONFIG_HOMEHUB_S3_N16R8_INMP441_SD_GPIO=6
 # Bare piezo disc, red lead here and black lead to GND, for short
 # connection/voice-state reaction sounds. Set -1 to disable.
 CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO=9
+# MAX98357A amplifier: DIN here, BCLK/WS shared with the mic (GPIO4/5),
+# VIN 5V, SD/GAIN unconnected, speaker across OUT+/OUT-.
+CONFIG_HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO=8
 
 # 16 MB quad flash, as listed for the N16R8 module. DIO is the safe mode
 # for a clone board whose flash part is unverified.

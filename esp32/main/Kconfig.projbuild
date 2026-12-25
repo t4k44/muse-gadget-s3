@@ -969,7 +969,7 @@ menu "ESP32 Device SDK"
             depends on IDF_TARGET_ESP32S3
 
         config HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
-            bool "ESP32-S3 N16R8 dev board + INMP441 (no speaker)"
+            bool "ESP32-S3 N16R8 dev board + INMP441 + MAX98357A"
             depends on IDF_TARGET_ESP32S3
 
     endchoice
@@ -996,6 +996,24 @@ menu "ESP32 Device SDK"
             I2S slot. Keep all three pins off the strapping pins (0, 3,
             45, 46), native USB (19, 20), the flash/PSRAM lines (26-37 on
             an R8 module), UART0 (43, 44) and the status LED.
+
+    config HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO
+        int "MAX98357A DIN (speaker data) GPIO"
+        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        range 0 48
+        default 8
+        help
+            The amplifier shares the microphone's BCLK and WS, so DIN is
+            its only signal wire besides power. GPIO7 is the tact switch
+            and GPIO9 the reaction-sound driver. Keep it off the
+            strapping pins (0, 3, 45, 46), native USB (19, 20), the
+            flash/PSRAM lines (26-37 on an R8 module), UART0 (43, 44)
+            and the status LED.
+
+    config HOMEHUB_S3_N16R8_SPEAKER_TEST_TONE
+        bool "Play a 1 kHz test tone at boot (speaker wiring check)"
+        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        default n
 
     config HOMEHUB_S3_N16R8_PIEZO_GPIO
         int "Piezo reaction-sound GPIO (-1 disables)"
