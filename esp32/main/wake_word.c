@@ -287,6 +287,10 @@ bool wake_word_disable(void) {
     return set_enabled(false);
 }
 
+bool wake_word_enable(void) {
+    return set_enabled(true);
+}
+
 bool muse_wakeword_enabled(void) {
     return atomic_load(&s_enabled);
 }
