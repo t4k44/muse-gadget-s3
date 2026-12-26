@@ -94,12 +94,12 @@ class WakeWordConfigTest(unittest.TestCase):
         glue = code(read("main", "wake_word.c"))
         init = c_function(glue, "bool wake_word_init(void)")
         self.assertIn("atomic_store(&s_enabled, muse_settings_wakeword_on());", init)
-        # The full UI's own key (components/muse/muse_settings.c): off unless set.
+        # The full UI's own key (components/muse/muse_settings.c): on unless set (fork default).
         reader = c_function(glue, "bool muse_settings_wakeword_on(void)")
         self.assertIn("nvs_open(MUSE_SETTINGS_NS, NVS_READONLY", reader)
-        self.assertIn("nvs_get_u8(h, MUSE_SETTINGS_KEY_WAKEWORD, &on) != ESP_OK) on = 0", reader)
+        self.assertIn("nvs_get_u8(h, MUSE_SETTINGS_KEY_WAKEWORD, &on) != ESP_OK) on = 1", reader)
         writer = c_function(glue, "static bool store_wakeword(bool on)")
-        self.assertIn("nvs_set_u8(h, MUSE_SETTINGS_KEY_WAKEWORD, 1) : nvs_erase_key(h, MUSE_SETTINGS_KEY_WAKEWORD)", writer)
+        self.assertIn("nvs_set_u8(h, MUSE_SETTINGS_KEY_WAKEWORD, on ? 1 : 0)", writer)
         self.assertIn("(void)store_wakeword(on);", c_function(glue, "void muse_settings_set_wakeword_on(bool on)"))
         full = code(read("components", "muse", "muse_settings.c"))
         self.assertIn("nvs_get_u8(s_nvs, MUSE_SETTINGS_KEY_WAKEWORD", full)
@@ -151,13 +151,14 @@ class WakeWordConfigTest(unittest.TestCase):
             self.assertNotIn("wake_word_toggle", code(read("main", name)), name)
             self.assertNotIn("wake_word_note_mute", code(read("main", name)), name)
         self.assertNotIn("muse_wakeword_set_enabled", code(read("main", "voice.c")))
-        self.assertEqual(len(re.findall(r"\bset_enabled\(", glue)), 4)   # its definition, the API, wakeword.disable's off and the console
+        self.assertEqual(len(re.findall(r"\bset_enabled\(", glue)), 5)   # its definition, the API, wakeword.disable/enable and the console
         self.assertIn("return set_enabled(false);", c_function(glue, "bool wake_word_disable(void)"))
-        # Muse can only turn it off.
+        # Muse can turn it both ways (fork: wakeword.enable).
         app = code(read("main", "app.c"))
-        disable = c_function(app, "static cJSON *wakeword_disable_command(void)")
-        self.assertIn("muse_wakeword_set_enabled(false)", disable)
-        self.assertNotRegex(app, r"muse_wakeword_set_enabled\(true\)")
+        setter = c_function(app, "static cJSON *wakeword_set_command(bool on)")
+        self.assertIn("muse_wakeword_set_enabled(on)", setter)
+        self.assertIn("wakeword_set_command(false)", app)
+        self.assertIn("wakeword_set_command(true)", app)
         # The full UI's status says it too, for the web flasher's toggle.
         muse = code(read("components", "muse", "muse_input.c"))
         self.assertIn('muse_settings_wakeword_saved() ? ",\\"wake_word\\":true" : ",\\"wake_word\\":false"', muse)
@@ -201,11 +202,10 @@ class WakeWordConfigTest(unittest.TestCase):
         self.assertLess(voice.index("muse_chat_turn_begin();"), voice.index("muse_chat_turn_guard(wake_word_turn_wanted)"))
         full = c_function(code(read("components", "muse", "muse_voice.c")), "static void go_live(void)")
         self.assertLess(full.index("muse_chat_turn_begin();"), full.index("muse_chat_turn_guard(wake_note_wanted)"))
-        # wakeword.disable that couldn't be saved isn't reported as done.
+        # wakeword.disable/enable go through the shared setter.
         app = code(read("main", "app.c"))
-        disable = c_function(app, "static cJSON *wakeword_disable_command(void)")
-        self.assertIn("if (!wake_word_disable()) {", disable)
-        self.assertIn('command_error("not_saved"', disable)
+        setter = c_function(app, "static cJSON *wakeword_set_command(bool on)")
+        self.assertIn("muse_wakeword_set_enabled(on)", setter)
 
     def test_listening_follows_the_opt_in(self):
         voice = code(read("main", "voice.c"))
