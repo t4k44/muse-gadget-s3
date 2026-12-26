@@ -141,7 +141,7 @@
 #endif
 #include "setup_boot.h"
 #include "piezo_reaction.h"  // beep.time / beep.alert (stubs off that board)
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
 #include "tts_say.h"  // tts.say: local TTS playback
 #endif
 #if CONFIG_MUSE_ENABLED
@@ -4949,9 +4949,9 @@ static cJSON *wg1200_notify_command(cJSON *params) {
 }
 #endif
 
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
-    defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
-    CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441 && \
+    defined(CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO) && \
+    CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO >= 0
 // The beeper commands (piezo_reaction.h): Muse sounds a coded time or
 // the alert pattern on the reaction-sound driver. Success is queued.
 static cJSON *beep_result(bool queued) {
@@ -5200,9 +5200,9 @@ static cJSON *on_ws_command(
         return wakeword_set_command(true);
     }
 #endif
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
-    defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
-    CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441 && \
+    defined(CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO) && \
+    CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO >= 0
     if (strcmp(command, "beep.time") == 0) {
         return beep_time_command(params);
     }
@@ -5210,7 +5210,7 @@ static cJSON *on_ws_command(
         return beep_result(piezo_beep_alert());
     }
 #endif
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
     if (strcmp(command, "tts.say") == 0) {
         cJSON *text = params ? cJSON_GetObjectItem(params, "text") : NULL;
         if (!cJSON_IsString(text) || !text->valuestring || !text->valuestring[0]) {

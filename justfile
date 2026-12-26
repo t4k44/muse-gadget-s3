@@ -2,7 +2,7 @@ target := "dev-s3"
 board := if target == "zero" {
     "esp32-s3-zero-inmp441"
 } else if target =~ "^(dev-s3|kitchen-s3)$" {
-    "s3-n16r8-inmp441"
+    "esp32-s3-n16r8-inmp441"
 } else {
     error("unknown target: " + target)
 }
@@ -61,3 +61,6 @@ flash:
     tio {{target}}
 
 flash-clean: clean-config flash
+
+tests:
+    pytest esp32/tests/test_voice_board_selection.py -q

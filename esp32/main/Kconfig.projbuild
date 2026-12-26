@@ -968,27 +968,27 @@ menu "ESP32 Device SDK"
             bool "Waveshare ESP32-S3-ePaper-1.54G"
             depends on IDF_TARGET_ESP32S3
 
-        config HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        config HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
             bool "ESP32-S3 N16R8 dev board + INMP441 + MAX98357A"
             depends on IDF_TARGET_ESP32S3
 
     endchoice
 
-    config HOMEHUB_S3_N16R8_INMP441_BCLK_GPIO
+    config HOMEHUB_ESP32_S3_N16R8_INMP441_BCLK_GPIO
         int "INMP441 SCK (bit clock) GPIO"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         range 0 48
         default 4
 
-    config HOMEHUB_S3_N16R8_INMP441_WS_GPIO
+    config HOMEHUB_ESP32_S3_N16R8_INMP441_WS_GPIO
         int "INMP441 WS (word select) GPIO"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         range 0 48
         default 5
 
-    config HOMEHUB_S3_N16R8_INMP441_SD_GPIO
+    config HOMEHUB_ESP32_S3_N16R8_INMP441_SD_GPIO
         int "INMP441 SD (data) GPIO"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         range 0 48
         default 6
         help
@@ -997,9 +997,9 @@ menu "ESP32 Device SDK"
             45, 46), native USB (19, 20), the flash/PSRAM lines (26-37 on
             an R8 module), UART0 (43, 44) and the status LED.
 
-    config HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO
+    config HOMEHUB_ESP32_S3_N16R8_SPEAKER_DIN_GPIO
         int "MAX98357A DIN (speaker data) GPIO"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         range 0 48
         default 8
         help
@@ -1010,14 +1010,14 @@ menu "ESP32 Device SDK"
             flash/PSRAM lines (26-37 on an R8 module), UART0 (43, 44)
             and the status LED.
 
-    config HOMEHUB_S3_N16R8_SPEAKER_TEST_TONE
+    config HOMEHUB_ESP32_S3_N16R8_SPEAKER_TEST_TONE
         bool "Play a 1 kHz test tone at boot (speaker wiring check)"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         default n
 
-    config HOMEHUB_S3_N16R8_PIEZO_GPIO
+    config HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO
         int "Piezo reaction-sound GPIO (-1 disables)"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         range -1 48
         default -1
         help
@@ -1032,7 +1032,7 @@ menu "ESP32 Device SDK"
 
     config HOMEHUB_TTS_URL
         string "Local TTS service URL (tts.say)"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         default ""
         help
             POST {"text": "..."} here and play the 16 kHz mono WAV that
@@ -1041,7 +1041,7 @@ menu "ESP32 Device SDK"
 
     config HOMEHUB_TTS_REPLY
         bool "Speak reply text through the local TTS service"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         default y
         help
             After a voice note, speak Muse's reply text aloud through
@@ -1050,12 +1050,12 @@ menu "ESP32 Device SDK"
 
     config HOMEHUB_TTS_TOKEN
         string "Local TTS service token (X-TTS-Token header)"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         default ""
 
-    config HOMEHUB_S3_N16R8_BEEP_SPEAKER
+    config HOMEHUB_ESP32_S3_N16R8_BEEP_SPEAKER
         bool "Reaction beeps through the MAX98357A speaker"
-        depends on HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+        depends on HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
         default n
         help
             Sound the reaction patterns, beep.time and beep.alert as

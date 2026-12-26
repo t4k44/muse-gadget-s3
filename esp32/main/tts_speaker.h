@@ -22,5 +22,5 @@
 
 // Local TTS playback on boards with a speaker on the mic's 16 kHz I2S
 // bus: write 16 kHz mono int16 PCM. Implemented by the board file
-// (voice_board_s3_n16r8_inmp441.c); boards without it must not call it.
+// (voice_board_esp32_s3_n16r8_inmp441.c); boards without it must not call it.
 esp_err_t voice_board_speaker_write_16k_mono(const int16_t *pcm, size_t frames);

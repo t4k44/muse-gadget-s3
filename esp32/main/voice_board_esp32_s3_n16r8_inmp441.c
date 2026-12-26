@@ -22,13 +22,13 @@
  * profile, not here.
  *
  * Wiring (pins are Kconfig options, defaults in parentheses):
- *   INMP441 SCK -> GPIO4  (CONFIG_HOMEHUB_S3_N16R8_INMP441_BCLK_GPIO)
- *   INMP441 WS  -> GPIO5  (CONFIG_HOMEHUB_S3_N16R8_INMP441_WS_GPIO)
- *   INMP441 SD  -> GPIO6  (CONFIG_HOMEHUB_S3_N16R8_INMP441_SD_GPIO)
+ *   INMP441 SCK -> GPIO4  (CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_BCLK_GPIO)
+ *   INMP441 WS  -> GPIO5  (CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_WS_GPIO)
+ *   INMP441 SD  -> GPIO6  (CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_SD_GPIO)
  *   INMP441 L/R -> GND    (left slot, the one read below)
  *   INMP441 VDD -> 3V3, GND -> GND
  *   MAX98357A BCLK -> GPIO4 and LRC -> GPIO5 (shared with the mic)
- *   MAX98357A DIN -> GPIO8  (CONFIG_HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO)
+ *   MAX98357A DIN -> GPIO8  (CONFIG_HOMEHUB_ESP32_S3_N16R8_SPEAKER_DIN_GPIO)
  *   MAX98357A VIN -> 5V (USB VBUS), GND -> GND, SD and GAIN unconnected
  *     (the module's defaults: (L+R)/2 mono mix at 9 dB), speaker across
  *     OUT+ / OUT- (a bridge output: neither side is GND)
@@ -219,10 +219,10 @@ esp_err_t voice_board_init(void)
                                                         I2S_SLOT_MODE_STEREO),
         .gpio_cfg = {
             .mclk = I2S_GPIO_UNUSED,
-            .bclk = CONFIG_HOMEHUB_S3_N16R8_INMP441_BCLK_GPIO,
-            .ws = CONFIG_HOMEHUB_S3_N16R8_INMP441_WS_GPIO,
-            .dout = CONFIG_HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO,
-            .din = CONFIG_HOMEHUB_S3_N16R8_INMP441_SD_GPIO,
+            .bclk = CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_BCLK_GPIO,
+            .ws = CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_WS_GPIO,
+            .dout = CONFIG_HOMEHUB_ESP32_S3_N16R8_SPEAKER_DIN_GPIO,
+            .din = CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_SD_GPIO,
         },
     };
     /* 32-bit slots (64 clocks a frame), which an INMP441 needs. */
@@ -236,11 +236,11 @@ esp_err_t voice_board_init(void)
     ESP_RETURN_ON_ERROR(i2s_channel_enable(s_tx), TAG, "speaker enable");
     ESP_LOGI(TAG, "INMP441 ready (BCLK GPIO%d, WS GPIO%d, SD GPIO%d, L/R to GND), "
                   "MAX98357A DIN GPIO%d; BOOT is push-to-talk",
-             CONFIG_HOMEHUB_S3_N16R8_INMP441_BCLK_GPIO,
-             CONFIG_HOMEHUB_S3_N16R8_INMP441_WS_GPIO,
-             CONFIG_HOMEHUB_S3_N16R8_INMP441_SD_GPIO,
-             CONFIG_HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO);
-#if CONFIG_HOMEHUB_S3_N16R8_SPEAKER_TEST_TONE
+             CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_BCLK_GPIO,
+             CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_WS_GPIO,
+             CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_SD_GPIO,
+             CONFIG_HOMEHUB_ESP32_S3_N16R8_SPEAKER_DIN_GPIO);
+#if CONFIG_HOMEHUB_ESP32_S3_N16R8_SPEAKER_TEST_TONE
     /* Wiring check: 1 kHz sine, 0.6 s, through the 16 kHz mono path. */
     static int16_t tone[160];   /* 10 ms; 60 writes make 0.6 s */
     for (int i = 0; i < 160; i++) {

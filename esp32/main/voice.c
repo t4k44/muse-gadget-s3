@@ -37,7 +37,7 @@
 #include "voice_board.h"
 #include "voice_muse_chat.h"
 #include "voice_player.h"
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && CONFIG_HOMEHUB_TTS_REPLY
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441 && CONFIG_HOMEHUB_TTS_REPLY
 #include "tts_say.h"  // speak the reply text through the local TTS service
 #define VOICE_TTS_REPLY 1
 #else

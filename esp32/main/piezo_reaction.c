@@ -16,7 +16,7 @@
 
 #include "piezo_reaction.h"
 
-#if defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0
+#if defined(CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO) && CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO >= 0
 
 #include "driver/ledc.h"
 #include "esp_log.h"
@@ -26,7 +26,7 @@
 #include "freertos/semphr.h"
 #include "freertos/task.h"
 
-#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+#if CONFIG_HOMEHUB_ESP32_S3_N16R8_BEEP_SPEAKER
 #include <math.h>
 
 #include "tts_say.h"
@@ -38,7 +38,7 @@ static const char *TAG = "piezo";
 // A bare piezo disc between this GPIO (red lead) and GND (black lead). LEDC
 // timer 3 / channel 7 are unused by this board: the status LED is an RMT
 // WS2812, and the microphone/speaker pair is on I2S.
-#define PIEZO_GPIO       CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO
+#define PIEZO_GPIO       CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO
 #define PIEZO_MODE       LEDC_LOW_SPEED_MODE
 #define PIEZO_TIMER      LEDC_TIMER_3
 #define PIEZO_CHANNEL    LEDC_CHANNEL_7
@@ -152,7 +152,7 @@ static void piezo_silence(void) {
     ledc_update_duty(PIEZO_MODE, PIEZO_CHANNEL);
 }
 
-#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+#if CONFIG_HOMEHUB_ESP32_S3_N16R8_BEEP_SPEAKER
 // The same notes as 16 kHz sine tones on the MAX98357A, with a short
 // fade at both ends so they do not click. Generated on-device: these
 // beeps need no network, which is what makes them usable as the
@@ -188,7 +188,7 @@ static bool speaker_tone(uint16_t freq_hz, uint16_t duration_ms, int amplitude) 
 #endif
 
 static bool piezo_tone(uint16_t freq_hz, uint16_t duration_ms, int amplitude) {
-#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+#if CONFIG_HOMEHUB_ESP32_S3_N16R8_BEEP_SPEAKER
     return speaker_tone(freq_hz, duration_ms, amplitude);
 #else
     if (ledc_set_freq(PIEZO_MODE, PIEZO_TIMER, freq_hz) != ESP_OK) {
@@ -214,7 +214,7 @@ static void piezo_play_notes(const piezo_note_t *notes, int count, int gap_ms,
 }
 
 static void piezo_play(piezo_pattern_t pattern) {
-#if CONFIG_HOMEHUB_S3_N16R8_BEEP_SPEAKER
+#if CONFIG_HOMEHUB_ESP32_S3_N16R8_BEEP_SPEAKER
     if (pattern == PATTERN_REC_START) {
         // The start cue is short and lands in the recording; make it
         // clearly audible without lengthening it.

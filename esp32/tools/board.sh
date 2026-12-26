@@ -54,7 +54,7 @@
 #   c6-nopsram ESP32-C6 devkit without PSRAM (status LED on GPIO8, no display)
 #   espressif-s3-devkitc-1
 #              ESP32-S3-DevKitC-1 v1.1 N8R8 (status LED, no display)
-#   s3-n16r8-inmp441
+#   esp32-s3-n16r8-inmp441
 #              ESP32-S3 N16R8 dev board + INMP441 mic (push-to-talk, no display)
 #   esp32-s3-zero-inmp441
 #              ESP32-S3-Zero FH4R2 + INMP441 mic (4 MB, single slot, no OTA)
@@ -158,7 +158,7 @@ case "$BOARD" in
     # USB-to-UART port works too; pass it explicitly.
     PORTS="/dev/cu.usbmodem* /dev/ttyACM*"
     ;;
-  s3-n16r8-inmp441)
+  esp32-s3-n16r8-inmp441)
     TARGET=esp32s3
     DEFAULTS="$DEFAULTS;devices/sdkconfig.$BOARD"
     # Two USB ports, the chip's own USB-Serial-JTAG and a USB-UART bridge;

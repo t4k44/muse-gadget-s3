@@ -22,9 +22,9 @@
 
 // Optional piezo-disc reaction sounds for the ESP32-S3 N16R8 + INMP441
 // board. The implementation is compiled only for that board, and a negative
-// CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO disables it. All entry points are
+// CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO disables it. All entry points are
 // non-blocking: state changes only queue a pattern for the piezo task.
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
 bool piezo_reaction_init(void);
 void piezo_reaction_set_state(led_state_t state);
 void piezo_reaction_set_voice(led_voice_t voice);

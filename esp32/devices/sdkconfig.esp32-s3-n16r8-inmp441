@@ -15,15 +15,15 @@
 # ESP32-S3-WROOM-1 N16R8 dev board (DevKitC-1 style): 16 MB quad flash,
 # 8 MB octal PSRAM, an addressable RGB LED, the BOOT button, and two USB
 # ports, the S3's own USB-Serial-JTAG and a USB-UART bridge. An INMP441 I2S
-# microphone module is wired on (see main/voice_board_s3_n16r8_inmp441.c
+# microphone module is wired on (see main/voice_board_esp32_s3_n16r8_inmp441.c
 # for the wiring); there is no display and no speaker, so this is the light
 # profile plus push-to-talk voice notes, answered as text in the Muse app.
 # Load last, after sdkconfig.defaults (see README.md in this directory).
 # Based on devices/sdkconfig.espressif-s3-devkitc-1 (the N8R8 board).
 CONFIG_IDF_TARGET="esp32s3"
-CONFIG_MUSE_DEVICE_MODEL_ID="muse-gadget-s3-n16r8-inmp441"
+CONFIG_MUSE_DEVICE_MODEL_ID="muse-gadget-esp32-s3-n16r8-inmp441"
 CONFIG_MUSE_DEVICE_MODEL_NAME="ESP32-S3 N16R8 dev board + INMP441"
-CONFIG_MUSE_DEVICE_GUIDE="devices/guides/s3-n16r8-inmp441.md"
+CONFIG_MUSE_DEVICE_GUIDE="devices/guides/esp32-s3-n16r8-inmp441.md"
 CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
 
 # The onboard addressable LED, as on the genuine Espressif
@@ -45,16 +45,16 @@ CONFIG_HOMEHUB_BUTTON_GPIO=7
 # Push-to-talk voice notes from the wired-on INMP441. No speaker, so a
 # spoken reply is dropped; the answer still appears in the Muse app.
 CONFIG_HOMEHUB_VOICE=y
-CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441=y
-CONFIG_HOMEHUB_S3_N16R8_INMP441_BCLK_GPIO=4
-CONFIG_HOMEHUB_S3_N16R8_INMP441_WS_GPIO=5
-CONFIG_HOMEHUB_S3_N16R8_INMP441_SD_GPIO=6
+CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441=y
+CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_BCLK_GPIO=4
+CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_WS_GPIO=5
+CONFIG_HOMEHUB_ESP32_S3_N16R8_INMP441_SD_GPIO=6
 # Bare piezo disc, red lead here and black lead to GND, for short
 # connection/voice-state reaction sounds. Set -1 to disable.
-CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO=9
+CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO=9
 # MAX98357A amplifier: DIN here, BCLK/WS shared with the mic (GPIO4/5),
 # VIN 5V, SD/GAIN unconnected, speaker across OUT+/OUT-.
-CONFIG_HOMEHUB_S3_N16R8_SPEAKER_DIN_GPIO=8
+CONFIG_HOMEHUB_ESP32_S3_N16R8_SPEAKER_DIN_GPIO=8
 
 # 16 MB quad flash, as listed for the N16R8 module. DIO is the safe mode
 # for a clone board whose flash part is unverified.

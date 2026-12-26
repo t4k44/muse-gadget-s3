@@ -2070,9 +2070,9 @@ extern "C" const char muse_device_guide_md[];
 }
 
 #if CONFIG_MUSE_BOARD_WXM_WG1200 || \
-    (CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
-     defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
-     CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0)
+    (CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441 && \
+     defined(CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO) && \
+     CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO >= 0)
 static cJSON *int_param(const char *description) {
     cJSON *param = cJSON_CreateObject();
     cJSON_AddStringToObject(param, "type", "integer");
@@ -2552,9 +2552,9 @@ static char *build_register_json(void) {
     }
 #endif
 
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441 && \
-    defined(CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO) && \
-    CONFIG_HOMEHUB_S3_N16R8_PIEZO_GPIO >= 0
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441 && \
+    defined(CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO) && \
+    CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO >= 0
     {
         // The reaction-sound beeper (piezo_reaction.h). The description
         // teaches the code; the guide says when to use it.
@@ -2579,7 +2579,7 @@ static char *build_register_json(void) {
     }
 #endif
 
-#if CONFIG_HOMEHUB_VOICE_BOARD_S3_N16R8_INMP441
+#if CONFIG_HOMEHUB_VOICE_BOARD_ESP32_S3_N16R8_INMP441
     {
         // tts.say: local TTS service playback (tts_say.h).
         cJSON *say_required = cJSON_CreateObject();
