@@ -1,0 +1,19 @@
+# Copy to sdkconfig.local (repo root, not tracked by git).
+# `just flash-clean` deletes the generated sdkconfig and seeds the new one
+# from sdkconfig.local, so settings that must survive a clean build go here.
+# Personal values (host names, URLs) belong only in sdkconfig.local itself.
+
+# MAX98357A speaker output. Without this the amp's DIN floats and noise
+# comes out when the wake-word runner starts.
+CONFIG_HOMEHUB_VOICE_SPEAKER=y
+
+# Beep through the speaker instead of a piezo buzzer.
+CONFIG_HOMEHUB_ESP32_S3_N16R8_BEEP_SPEAKER=y
+
+# piezo_reaction.c is compiled out entirely when this is -1, which also
+# disables speaker beeps. Set any unused GPIO >= 0 when no piezo is wired.
+CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO=9
+
+# Local TTS readout (optional). Point at your own TTS service.
+# CONFIG_HOMEHUB_TTS_URL="http://your-host:50022/tts"
+# CONFIG_HOMEHUB_TTS_REPLY=y

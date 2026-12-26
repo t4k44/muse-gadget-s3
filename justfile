@@ -1,3 +1,34 @@
+# Build/flash recipes for the fork's boards (esp32-s3-n16r8-inmp441,
+# esp32-s3-zero-inmp441). Pick the unit with `just target=kitchen-s3 ...`;
+# target names match tio profiles in ~/.config/tio/config.
+#
+# sdkconfig.local
+# ---------------
+# `just flash-clean` deletes the generated sdkconfig and regenerates it
+# from the board defaults, so any hand-added CONFIG_ lines vanish.
+# Settings that must survive a clean build go in sdkconfig.local at the
+# repo root instead: clean-config copies it in as the seed sdkconfig
+# before building. The file is not tracked by git (personal values such
+# as host names live there); sdkconfig.local.example shows the shape.
+#
+# For a board with a MAX98357A speaker these three are required, and
+# each one fails silently when missing:
+#
+#   CONFIG_HOMEHUB_VOICE_SPEAKER=y
+#       Without it the amp's DIN floats and noise comes out when the
+#       wake-word runner starts.
+#   CONFIG_HOMEHUB_ESP32_S3_N16R8_BEEP_SPEAKER=y
+#       Beep through the speaker instead of a piezo buzzer.
+#   CONFIG_HOMEHUB_ESP32_S3_N16R8_PIEZO_GPIO=9
+#       piezo_reaction.c is compiled out entirely when this is -1,
+#       which also disables speaker beeps. Any unused GPIO >= 0 works
+#       when no piezo is wired.
+#
+# Optional local TTS readout:
+#
+#   CONFIG_HOMEHUB_TTS_URL="http://your-host:50022/tts"
+#   CONFIG_HOMEHUB_TTS_REPLY=y
+
 target := "dev-s3"
 board := if target == "zero" {
     "esp32-s3-zero-inmp441"
