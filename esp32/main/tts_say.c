@@ -83,7 +83,7 @@ static void tts_task(void *arg)
     };
     esp_http_client_handle_t client = esp_http_client_init(&cfg);
     if (!client) {
-        free(body);
+        cJSON_free(body);
         goto done;
     }
     esp_http_client_set_header(client, "Content-Type", "application/json");
@@ -95,7 +95,7 @@ static void tts_task(void *arg)
         int written = esp_http_client_write(client, body, (int)strlen(body));
         if (written < 0) err = ESP_FAIL;
     }
-    free(body);
+    cJSON_free(body);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "connect failed: %s", esp_err_to_name(err));
         piezo_beep_error();
